@@ -25,6 +25,30 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+
+// Shared helper for calls that need a login. It surfaces the server's real
+// error message (instead of a generic one) and, if the session is invalid or
+// expired (401), clears it and sends the user to the login page.
+async function authedRequest(path, options = {}, fallbackMessage = 'Something went wrong') {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers: { ...(options.headers || {}), ...authHeaders() },
+  })
+  let data = null
+  try {
+    data = await res.json()
+  } catch {
+    // non-JSON response (e.g. a platform error page) — fall through to the generic message
+  }
+  if (res.status === 401) {
+    clearSession()
+    window.location.assign('/login')
+    throw new Error((data && data.error) || 'Please log in again')
+  }
+  if (!res.ok) throw new Error((data && data.error) || `${fallbackMessage} (${res.status})`)
+  return data
+}
+
 // --- Auth ---
 export async function register(username, email, password) {
   const res = await fetch(`${BASE_URL}/auth/register`, {
@@ -82,46 +106,33 @@ export async function fetchQuote({ mood, lang, excludeId }) {
 }
 
 // --- Favorites (require login) ---
-export async function fetchFavorites() {
-  const res = await fetch(`${BASE_URL}/favorites`, { headers: authHeaders() })
-  if (!res.ok) throw new Error('Failed to fetch favorites')
-  return res.json()
+export function fetchFavorites() {
+  return authedRequest('/favorites', {}, 'Failed to fetch favorites')
 }
 
-export async function addFavorite(quoteId) {
-  const res = await fetch(`${BASE_URL}/favorites`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ quoteId }),
-  })
-  if (!res.ok) throw new Error('Failed to save favorite')
-  return res.json()
+export function addFavorite(quoteId) {
+  return authedRequest(
+    '/favorites',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quoteId }) },
+    'Failed to save favorite'
+  )
 }
 
-export async function removeFavorite(quoteId) {
-  const res = await fetch(`${BASE_URL}/favorites/${quoteId}`, {
-    method: 'DELETE',
-    headers: authHeaders(),
-  })
-  if (!res.ok) throw new Error('Failed to remove favorite')
-  return res.json()
+export function removeFavorite(quoteId) {
+  return authedRequest(`/favorites/${quoteId}`, { method: 'DELETE' }, 'Failed to remove favorite')
 }
 
 // --- Suggestions (require login) ---
-export async function submitSuggestion(text) {
-  const res = await fetch(`${BASE_URL}/suggestions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ text }),
-  })
-  if (!res.ok) throw new Error('Failed to submit suggestion')
-  return res.json()
+export function submitSuggestion(text) {
+  return authedRequest(
+    '/suggestions',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) },
+    'Failed to submit suggestion'
+  )
 }
 
-export async function fetchMySuggestions() {
-  const res = await fetch(`${BASE_URL}/suggestions/mine`, { headers: authHeaders() })
-  if (!res.ok) throw new Error('Failed to fetch your archives')
-  return res.json()
+export function fetchMySuggestions() {
+  return authedRequest('/suggestions/mine', {}, 'Failed to fetch your archives')
 }
 
 // --- Visits / streak (anonymous, device-based — unrelated to login) ---

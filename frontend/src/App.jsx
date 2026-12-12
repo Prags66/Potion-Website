@@ -73,8 +73,12 @@ export default function App() {
   }
 
   async function handleFavorite(quoteId) {
-    await addFavorite(quoteId)
-    setFavorites((prev) => (quote ? [...prev, quote] : prev))
+    try {
+      await addFavorite(quoteId)
+      setFavorites((prev) => (quote ? [...prev, quote] : prev))
+    } catch (err) {
+      alert(`Could not save to your Grimoire: ${err.message}`)
+    }
   }
 
   // These three screens require login — each redirects to /login if not authenticated

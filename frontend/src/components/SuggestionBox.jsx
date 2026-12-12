@@ -15,6 +15,7 @@ import { useState } from 'react'
 export default function SuggestionBox({ onSubmit, onBack, username, onNavigateGrimoire, onNavigateArchives }) {
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState('idle') // idle | sending | sent | error
+  const [errorMessage, setErrorMessage] = useState('')
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -23,7 +24,8 @@ export default function SuggestionBox({ onSubmit, onBack, username, onNavigateGr
     try {
       await onSubmit(message.trim())
       setStatus('sent')
-    } catch {
+    } catch (err) {
+      setErrorMessage(err.message || '')
       setStatus('error')
     }
   }
@@ -110,7 +112,7 @@ export default function SuggestionBox({ onSubmit, onBack, username, onNavigateGr
           </form>
 
           {status === 'error' && (
-            <p className="text-center text-error font-body-sm">the bottle didn't seal — try again</p>
+            <p className="text-center text-error font-body-sm">the bottle didn't seal — try again{errorMessage ? ` (${errorMessage})` : ''}</p>
           )}
 
           <div className="absolute -bottom-12 right-12 transform rotate-[-8deg] font-handwritten text-2xl text-tertiary opacity-80 pointer-events-none select-none drop-shadow-sm">
