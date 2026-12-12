@@ -5,11 +5,14 @@ potion, choose a mood and language, and receive a quote pulled from a real
 database — save favorites to your Grimoire, browse your own submitted notes
 in your Archives, and leave suggestions at the Apothecary.
 
-> **Add your own screenshot/GIF here** (I can't capture your live app myself — you'll need to do this step):
-> 1. Run the app locally and get it looking good (the Potion screen or Quote Reveal screen make the best first impression)
-> 2. Take a screenshot (Win+Shift+S on Windows), or record a short GIF of the click-through flow using a free tool like [ScreenToGif](https://www.screentogif.com/)
-> 3. Save it into a new `docs/` folder in this repo, e.g. `docs/screenshot.png`
-> 4. Replace this whole blockquote with: `![Life's Potion screenshot](docs/screenshot.png)`
+>  `![Life's Potion screenshot](docs/screenshot.png)`
+Home Screen with portion (docs/Vintage_View.png)
+Login Page (docs/Login_Page.png)
+Available moods and Languages (docs/Moods_Languages.png)
+Quote Reveal Page (docs/Quote_Reveal.png)
+Archives written in the apothecary (docs/Archives.png)
+Apothecary(to write your own message and save it to archive) (docs/SavedmessagestoArchive.png)
+Grimoire Screen (docs/Grimoire.png)
 
 ## Features
 
