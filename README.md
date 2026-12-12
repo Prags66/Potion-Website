@@ -6,13 +6,13 @@ database — save favorites to your Grimoire, browse your own submitted notes
 in your Archives, and leave suggestions at the Apothecary.
 
 >  `![Life's Potion screenshot](docs/screenshot.png)`
-Home Screen with portion (docs/Vintage_View.png)
-Login Page (docs/Login_Page.png)
-Available moods and Languages (docs/Moods_Languages.png)
-Quote Reveal Page (docs/Quote_Reveal.png)
-Archives written in the apothecary (docs/Archives.png)
-Apothecary(to write your own message and save it to archive) (docs/SavedmessagestoArchive.png)
-Grimoire Screen (docs/Grimoire.png)
+![Home screen with the potion](docs/Vinatge_View.png)
+![Login page](docs/Login_Page.png)
+![Available moods and languages](docs/Moods_Languages.png)
+![Quote reveal screen](docs/Quote_Reveal.png)
+![My Grimoire page](docs/Grimoire.png)
+![My Archives page](docs/Archives.png)
+![Saved messages in the Archives](docs/SavedmessagestoArchive.png)
 
 ## Features
 
