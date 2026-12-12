@@ -30,6 +30,6 @@
     "transform": {}
   },
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   }
 }
