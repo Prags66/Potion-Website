@@ -28,7 +28,7 @@ in your Archives, and leave suggestions at the Apothecary.
 | Layer      | Tech |
 |------------|------|
 | Frontend   | React 18, Vite, React Router, Tailwind CSS (via CDN) |
-| Backend    | Node.js, Express, Mongoose |
+| Backend    | Node.js, Express, Mongoose (Vercel serverless) |
 | Database   | MongoDB |
 | Auth       | JWT + bcrypt |
 | Testing    | Jest, Supertest |
@@ -43,9 +43,12 @@ potion-website/
 │       ├── components/  One component per screen
 │       └── api/         Fetch wrapper for the backend
 ├── backend/              Express + MongoDB API
+│   ├── api/             Vercel serverless entry point (index.js)
 │   ├── models/          Mongoose schemas (User, Quote, Favorite, Suggestion, Visit)
 │   ├── routes/          API route handlers
 │   ├── middleware/       Auth middleware
+│   ├── utils/           Mailer + cached MongoDB connection
+│   ├── vercel.json      Routes all requests to the Express app
 │   └── __tests__/       Backend test suite
 └── .github/workflows/    CI pipeline
 ```
@@ -104,36 +107,43 @@ instance in CI.
 
 ## Deployment
 
-This app deploys as three separate pieces: frontend, backend, and database.
+This app deploys as three separate pieces: frontend, backend, and database. Both the frontend and the backend run on **Vercel** (as two separate Vercel projects from the same repo), with **MongoDB Atlas** as the database.
 
 **Database — MongoDB Atlas**
 1. Create a free M0 cluster at [mongodb.com/cloud/atlas](https://mongodb.com/cloud/atlas)
-2. Under Network Access, allow access from anywhere (0.0.0.0/0) — needed since your backend host's IP isn't known in advance
+2. Under Network Access, allow access from anywhere (0.0.0.0/0) — needed since Vercel's serverless IPs aren't fixed
 3. Copy your connection string for use in the backend's environment variables
 
-**Backend — Render (or Railway)**
+**Backend — Vercel (serverless)**
 1. Push this repo to GitHub (see below)
-2. Create a new Web Service on [render.com](https://render.com), connect your GitHub repo, set the root directory to `backend`
-3. Build command: `npm install` — Start command: `npm start`
-4. Add environment variables: `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN` (your frontend's URL, added after the step below), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`
-5. Once deployed, note your backend's URL (e.g. `https://potion-backend.onrender.com`)
+2. On [vercel.com](https://vercel.com) click **Add New → Project**, import the repo, and set the **Root Directory** to `backend`
+3. Framework Preset: **Other**. Leave build/output settings at their defaults (no build step needed)
+4. Add environment variables: `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN` (your frontend's URL, **no trailing slash**), `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (and optionally `SMTP_*`/`EMAIL_FROM`)
+5. Deploy, then open `https://<your-backend>.vercel.app/api/health` — you should see `{"status":"ok"}`
 
-**Frontend — Vercel (or Netlify)**
-1. Import the same GitHub repo on [vercel.com](https://vercel.com), set the root directory to `frontend`
-2. Add environment variable `VITE_API_URL` = `https://your-backend-url.onrender.com/api`
+How it works: `backend/vercel.json` rewrites every request to `backend/api/index.js`, which connects to MongoDB (connection is cached between requests in `utils/db.js`) and hands the request to the Express app. `server.js` is only used for local development.
+
+**Frontend — Vercel**
+1. Import the same GitHub repo as a second Vercel project, set the root directory to `frontend`
+2. Add environment variable `VITE_API_URL` = `https://<your-backend>.vercel.app/api`
 3. Deploy — Vercel auto-detects the Vite build settings
-4. Copy your frontend's URL, go back to your backend's environment variables on Render, and set `CLIENT_ORIGIN` to it (fixes CORS)
+4. Copy your frontend's URL, go to the backend project's environment variables, and set `CLIENT_ORIGIN` to it (fixes CORS), then **redeploy the backend**
+
+> Vite bakes `VITE_*` variables in at build time, so after changing `VITE_API_URL` you must redeploy the frontend, and after changing any backend variable you must redeploy the backend.
 
 ### Common deployment issues
 
 | Problem | Likely cause | Fix |
 |---|---|---|
 | Frontend loads but nothing works, network errors in console | `VITE_API_URL` missing or wrong | Double-check it points to your backend + `/api`, redeploy frontend |
-| "CORS error" in browser console | `CLIENT_ORIGIN` on the backend doesn't match your actual frontend URL | Update it on Render, redeploy backend |
-| Backend crashes on start | `MONGODB_URI` or `JWT_SECRET` missing on the host | Check the host's environment variable settings, not just your local `.env` (which never gets deployed) |
-| Backend works but times out on first request | Free-tier hosts (Render) spin down when idle and take ~30s to wake up | Normal for free tier — first request after inactivity is just slow, not broken |
-| Emails don't send in production | Same Gmail/SMTP credentials issue as local dev | Re-verify `SMTP_USER`/`SMTP_PASS` are set correctly in the host's environment variables |
-| 404 on page refresh (e.g. refreshing `/grimoire`) | Host doesn't know to serve `index.html` for client-side routes | Most static hosts (Vercel/Netlify) handle this automatically for Vite/React apps — if not, add a rewrite rule sending all paths to `index.html` |
+| "CORS error" in browser console | `CLIENT_ORIGIN` on the backend doesn't match your actual frontend URL (or has a trailing slash) | Update it in the backend's Vercel settings, redeploy backend |
+| Backend returns 500 "Database connection failed" | `MONGODB_URI` missing, wrong, or Atlas blocks Vercel's IPs | Check the variable in Vercel (not just local `.env`), and make sure Atlas Network Access allows 0.0.0.0/0 |
+| Backend returns 404 on every route | Root directory not set to `backend`, or `vercel.json` missing | Check Project Settings → General → Root Directory |
+| Emails don't send in production | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` not set, or sender not verified in Brevo | Re-check them in Vercel's environment variables; check the function logs |
+| Slow first request after idle | Serverless cold start + fresh DB connection | Normal — usually 1–2 seconds, not broken |
+| 404 on page refresh (e.g. refreshing `/grimoire`) | Host doesn't know to serve `index.html` for client-side routes | Add a `frontend/vercel.json` with a rewrite sending all paths to `index.html` |
+
+**Note on rate limiting:** the auth rate limiter keeps its counters in memory, and serverless instances don't share memory, so on Vercel the limit is approximate (per instance). For strict limits, move the counters to a shared store such as Redis/Upstash.
 
 ## Getting this onto GitHub
 
@@ -152,7 +162,7 @@ git push -u origin main
 
 ## Roadmap
 
-- [ ] Deploy (frontend → Vercel/Netlify, backend → Render/Railway, DB → MongoDB Atlas)
+- [x] Deploy (frontend → Vercel, backend → Vercel serverless, DB → MongoDB Atlas)
 - [ ] Connect the companion [Telegram quote bot](#) as a shared data source
 - [ ] Replace the hardcoded English/Latin toggle with a real i18n library
 
@@ -183,3 +193,7 @@ real inbox). To send real emails through Gmail:
    (paste the 16-character app password with no spaces)
 7. Restart your backend (`Ctrl+C`, then `npm run dev`). You should see `Mailer: using configured SMTP (smtp.gmail.com)` in the terminal instead of the Ethereal message.
 8. Try "Forgot your password?" again — the email should now actually arrive in the inbox you requested it for, usually within a few seconds (check spam the first time).
+
+### Sending emails in production (Brevo)
+
+Many hosts restrict outbound SMTP, so in production the backend sends reset emails through [Brevo](https://www.brevo.com/)'s HTTPS API instead. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` (a sender you've verified in Brevo) in your backend's Vercel environment variables. When `BREVO_API_KEY` is unset (local dev), the backend falls back to SMTP/Ethereal as described above.

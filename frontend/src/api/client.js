@@ -1,7 +1,7 @@
 // In local dev, Vite proxies '/api' to localhost:5000 (see vite.config.js),
 // so no env var is needed. In production (deployed separately from the
 // backend), set VITE_API_URL to your backend's real URL, e.g.
-// https://your-backend.onrender.com/api
+// https://your-backend.vercel.app/api
 const BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 // --- Auth token storage ---

@@ -10,6 +10,10 @@ import authRouter from './routes/auth.js'
 
 const app = express()
 
+// Vercel (like most hosts) sits behind a proxy. Without this, express-rate-limit
+// sees the proxy's IP instead of the visitor's and warns/misbehaves.
+app.set('trust proxy', 1)
+
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
 app.use(express.json())
 
@@ -28,6 +32,7 @@ app.use('/api/suggestions', suggestionsRouter)
 app.use('/api/visits', visitsRouter)
 app.use('/api/auth', authLimiter, authRouter)
 
+app.get('/', (req, res) => res.json({ status: 'ok', service: "Life's Potion API" }))
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 
 // Safety net: catches any unhandled error from a route and returns real
