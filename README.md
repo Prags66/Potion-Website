@@ -1,4 +1,5 @@
 # 🧪 Life's Potion
+"Live demo: https://lifepotionapothecary.vercel.app"
 
 A whimsical, vintage-apothecary-themed motivational quote app. Click the
 potion, choose a mood and language, and receive a quote pulled from a real
